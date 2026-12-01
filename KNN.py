@@ -1,42 +1,57 @@
+import pandas as pd
+from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.metrics import *
 
-import numpy as np
-import matplotlib.pyplot as plt
-from sklearn.cluster import KMeans
+# Load Iris dataset
+iris = load_iris()
 
-# Input data
-x1 = np.array([3,1,1,2,1,6,6,6,5,6,7,8,9,8,9,9,8])
-x2 = np.array([5,4,6,6,5,8,6,7,6,7,1,2,1,2,3,2,3])
+X, y = iris.data, iris.target
 
-# Combine two features
-X = np.column_stack((x1, x2))
+# Create DataFrame
+df = pd.DataFrame(X, columns=iris.feature_names)
+df["species"] = iris.target_names[y]
 
-# Create K-Means model
-model = KMeans(n_clusters=3, random_state=42, n_init=10)
+print("Iris Dataset\nSamples:", len(X), "\nFeatures:", X.shape[1])
+print("Feature names:", iris.feature_names)
+print("Class names:", iris.target_names)
 
-# Perform clustering
-labels = model.fit_predict(X)
+print("\nFirst 10 rows:\n", df.head(10))
+
+# Save dataset
+df.to_csv("iris_dataset.csv", index=False)
+
+# Split dataset
+Xtr, Xte, ytr, yte = train_test_split(
+    X, y, test_size=0.2, random_state=10
+)
+
+# Create KNN model
+model = KNeighborsClassifier(n_neighbors=3)
+
+# Train model
+model.fit(Xtr, ytr)
+
+# Predict output
+pred = model.predict(Xte)
 
 # Display results
-print("Cluster Labels:\n", labels)
+print("\nTraining data:", Xtr.shape)
+print("Testing data:", Xte.shape)
+print("Value of K: 3")
 
-print("\nCluster Centroids:\n", model.cluster_centers_)
+print("\nActual values:\n", yte)
+print("\nPredicted values:\n", pred)
 
-# Plot clusters
-for i in range(3):
-    plt.scatter(X[labels==i,0], X[labels==i,1],
-                label=f"Cluster {i+1}")
+# Evaluate model
+print("\nAccuracy:", accuracy_score(yte, pred))
+print("\nAccuracy percentage:", accuracy_score(yte, pred)*100, "%")
 
-# Plot centroids
-plt.scatter(model.cluster_centers_[:,0],
-            model.cluster_centers_[:,1],
-            color="red", marker="X", s=200,
-            label="Centroids")
+print("\nConfusion Matrix:\n", confusion_matrix(yte, pred))
 
-plt.title("K-Means Clustering")
-plt.xlabel("X1")
-plt.ylabel("X2")
-plt.xlim(0,10)
-plt.ylim(0,10)
-plt.grid()
-plt.legend()
-plt.show()
+print("\nClassification Report:\n",
+      classification_report(yte, pred, target_names=iris.target_names))
+
+# Plot confusion matrix
+cm = confusion_matrix(yte, pred)
